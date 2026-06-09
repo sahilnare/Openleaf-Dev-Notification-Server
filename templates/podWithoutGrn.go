@@ -19,7 +19,8 @@ var PodWithoutGrnEmailTemplate = `
 	</head>
 	<body>
 		<p>Dear Team,</p>
-		<p>Please find below the list of orders for which <strong>POD has been received</strong> but <strong>GRN is still pending</strong>. Kindly process the GRN at the earliest.</p>
+		<p>Please find below the weekly summary of shipments for which Proof of Delivery (POD) has been received but Goods Receipt Note (GRN) is still pending.</p>
+		<p>Kindly review the list and coordinate with the respective channel teams to ensure GRN is processed at the earliest to avoid delays in reconciliation and invoice clearance.</p>
 
 		<table class="summary-table">
 			<thead>
