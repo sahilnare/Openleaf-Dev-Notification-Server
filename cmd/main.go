@@ -174,20 +174,22 @@ func main() {
 				},
 				"scheduler_status": map[string]interface{}{
 					"initialized": scheduler.Scheduler != nil,
-					"count":       2,
+					"count":       3,
 					"names": []string{
 						models.EmailCarrierBulkPickupNotificationQueue,
 						models.EmailCarrierAppointmentBulkReminderQueue,
+						models.EmailPodWithoutGrnNotificationQueue,
 					},
 				},
 				"worker_status": map[string]interface{}{
 					"initialized": true,
-					"count":       4,
+					"count":       5,
 					"names": []string{
 						models.EmailCarrierBulkPickupNotificationQueue,
 						models.EmailCarrierAppointmentBulkReminderQueue,
 						models.EmailCarrierAppointmentQueue,
 						models.EmailCarrierAppointmentReminderQueue,
+						models.EmailPodWithoutGrnNotificationQueue,
 					},
 				},
 			},

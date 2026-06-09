@@ -54,6 +54,7 @@ func InitWorkers() {
 	mux.HandleFunc(models.EmailCarrierAppointmentReminderQueue, carrierWorker.SendAppointmentReminderEmail)
 	mux.HandleFunc(models.EmailCarrierBulkPickupNotificationQueue, carrierWorker.SendCarrierBulkPickupEmail)
 	mux.HandleFunc(models.EmailCarrierAppointmentBulkReminderQueue, carrierWorker.SendCarrierBulkDeliverEmail)
+	mux.HandleFunc(models.EmailPodWithoutGrnNotificationQueue, carrierWorker.SendPodWithoutGrnEmail)
 
 	log.Println("Starting Asynq worker server...")
 	if err := server.Run(mux); err != nil {
