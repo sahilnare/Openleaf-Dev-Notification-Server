@@ -14,6 +14,11 @@ var Scheduler *asynq.Scheduler
 
 func InitScheduler() {
 
+	if !helpers.IsRedisConfigured() {
+		log.Println("[scheduler] Redis not configured — skipping Asynq scheduler init (stub mode)")
+		return
+	}
+
 	redisHost, redisPassword, redisUsername, redisPort := helpers.GetRedisConfig()
 
 	log.Printf("Initializing scheduler with Redis at %s:%s", redisHost, redisPort)
@@ -60,18 +65,23 @@ func InitScheduler() {
 
 func StartScheduler() {
 
-	if err := InitCarrierBulkPickupNotification(); err != nil {
-		panic("Failed to initialize carrier bulk pickup notification: " + err.Error())
+	if Scheduler != nil {
+		if err := InitCarrierBulkPickupNotification(); err != nil {
+			panic("Failed to initialize carrier bulk pickup notification: " + err.Error())
+		}
+		if err := InitCarrierBulkDeliverNotification(); err != nil {
+			panic("Failed to initialize carrier bulk deliver notification: " + err.Error())
+		}
 	}
-	if err := InitCarrierBulkDeliverNotification(); err != nil {
-		panic("Failed to initialize carrier bulk deliver notification: " + err.Error())
-	}
+
 	if err := InitPodWithoutGrnNotification(); err != nil {
 		panic("Failed to initialize pod-without-grn notification: " + err.Error())
 	}
 
-	if err := Scheduler.Run(); err != nil {
-		panic("Scheduler failed to run: " + err.Error())
+	if Scheduler != nil {
+		if err := Scheduler.Run(); err != nil {
+			panic("Scheduler failed to run: " + err.Error())
+		}
 	}
 
 	log.Println("Scheduler started successfully")

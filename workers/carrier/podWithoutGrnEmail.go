@@ -63,10 +63,16 @@ func SendPodWithoutGrnEmail(ctx context.Context, task *asynq.Task) error {
 			o.user_id = $1
 			AND oa.is_pod_received = TRUE
 			AND (oa.is_grn_received = FALSE OR oa.is_grn_received IS NULL)
+			AND ($2::text IS NULL OR LOWER(o.channel) = LOWER($2))
 	`
 
+	var channelFilter *string
+	if data.Settings.Channel != nil && *data.Settings.Channel != "" {
+		channelFilter = data.Settings.Channel
+	}
+
 	orders := []models.PodWithoutGrnOrderData{}
-	if err := db.GlobalDB.Select(&orders, query, data.UserID); err != nil {
+	if err := db.GlobalDB.Select(&orders, query, data.UserID, channelFilter); err != nil {
 		helpers.LogException("[worker] pod-without-grn failed to fetch orders", map[string]interface{}{
 			"error":   err.Error(),
 			"user_id": data.UserID,
@@ -76,12 +82,14 @@ func SendPodWithoutGrnEmail(ctx context.Context, task *asynq.Task) error {
 
 	helpers.LogInfo("[worker] pod-without-grn fetched orders", map[string]interface{}{
 		"user_id":      data.UserID,
+		"channel":      data.Settings.Channel,
 		"orders_count": len(orders),
 	})
 
 	if len(orders) == 0 {
 		helpers.LogInfo("[worker] pod-without-grn no pending orders, skipping email", map[string]interface{}{
 			"user_id": data.UserID,
+			"channel": data.Settings.Channel,
 		})
 		return nil
 	}
@@ -128,7 +136,12 @@ func SendPodWithoutGrnEmail(ctx context.Context, task *asynq.Task) error {
 
 	now := helpers.GetISTTime()
 	weekStr := now.Format("02 Jan 2006")
-	subject := fmt.Sprintf("Pending GRN Report – POD Received, GRN Awaited (%s)", weekStr)
+
+	channelLabel := ""
+	if data.Settings.Channel != nil && *data.Settings.Channel != "" {
+		channelLabel = fmt.Sprintf("[%s] ", strings.ToUpper(*data.Settings.Channel))
+	}
+	subject := fmt.Sprintf("%sPending GRN Report – POD Received, GRN Awaited (%s)", channelLabel, weekStr)
 
 	displayCompanyName := helpers.GetDisplayCompanyName(data.UserID)
 	if displayCompanyName != nil && *displayCompanyName != "" {
@@ -161,7 +174,7 @@ func SendPodWithoutGrnEmail(ctx context.Context, task *asynq.Task) error {
 		})
 
 		_, logErr := helpers.InsertNotificationLog(&models.Notification{
-			NotificationID: data.NotificationID,
+			NotificationID: uuid.New(),
 			Sender:         helpers.B2B_EMAIL,
 			Receiver:       *data.Settings.PodWithoutGrnToEmails,
 			ReceiverCC:     data.Settings.PodWithoutGrnCCEmails,

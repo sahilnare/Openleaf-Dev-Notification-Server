@@ -3,7 +3,6 @@ package workers
 import (
 	"Notification-Server/helpers"
 	"Notification-Server/models"
-	"Notification-Server/scheduler"
 	carrierWorker "Notification-Server/workers/carrier"
 	"crypto/tls"
 	"fmt"
@@ -14,6 +13,10 @@ import (
 )
 
 func InitWorkers() {
+	if !helpers.IsRedisConfigured() {
+		log.Println("[workers] Redis not configured — skipping Asynq worker init (stub mode)")
+		return
+	}
 	redisHost, redisPassword, redisUsername, redisPort := helpers.GetRedisConfig()
 
 	log.Printf("Initializing workers with Redis at %s:%s", redisHost, redisPort)
@@ -39,13 +42,6 @@ func InitWorkers() {
 			Concurrency: 0,
 		},
 	)
-
-	err := scheduler.Scheduler.Ping()
-	if err != nil {
-		panic("{Worker} Failed to connect to Redis for workers: " + err.Error())
-	} else {
-		log.Println("Ping successfull")
-	}
 
 	mux := asynq.NewServeMux()
 

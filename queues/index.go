@@ -13,6 +13,10 @@ import (
 var EmailQueueClient *asynq.Client
 
 func InitEmailQueueClient() {
+	if !helpers.IsRedisConfigured() {
+		log.Println("[queues] Redis not configured — skipping queue client init (stub mode)")
+		return
+	}
 	redisHost, redisPassword, redisUsername, redisPort := helpers.GetRedisConfig()
 
 	log.Printf("Connecting to Redis at %s:%s", redisHost, redisPort)
