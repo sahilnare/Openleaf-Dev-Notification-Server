@@ -177,6 +177,9 @@ func SendCarrierBulkDeliverEmail(ctx context.Context, task *asynq.Task) error {
 	queryBuilder.WriteString(baseQuery)
 
 	queryBuilder.WriteString(`WHERE o.carrier_id = $1 AND o.user_id = $2 `)
+	if data.Settings.Channel != nil && *data.Settings.Channel != "" && *data.Settings.Channel != "all" {
+		queryBuilder.WriteString(`AND o.channel = $6 `)
+	}
 	queryBuilder.WriteString(dateCondition)
 	queryBuilder.WriteString(`
 		AND (
@@ -190,6 +193,9 @@ func SendCarrierBulkDeliverEmail(ctx context.Context, task *asynq.Task) error {
 		startOfPeriod,
 		endOfPeriod,
 		models.EmailCarrierAppointmentBulkReminderQueue,
+	}
+	if data.Settings.Channel != nil && *data.Settings.Channel != "" && *data.Settings.Channel != "all" {
+		args = append(args, *data.Settings.Channel)
 	}
 
 	finalQuery := queryBuilder.String()
@@ -219,6 +225,9 @@ func SendCarrierBulkDeliverEmail(ctx context.Context, task *asynq.Task) error {
 		var fallbackQuery strings.Builder
 		fallbackQuery.WriteString(baseQuery)
 		fallbackQuery.WriteString(`WHERE o.carrier_name = $1 AND o.user_id = $2 `)
+		if data.Settings.Channel != nil && *data.Settings.Channel != "" && *data.Settings.Channel != "all" {
+			fallbackQuery.WriteString(`AND o.channel = $6 `)
+		}
 		fallbackQuery.WriteString(dateCondition)
 		fallbackQuery.WriteString(`
 			AND (
@@ -232,6 +241,9 @@ func SendCarrierBulkDeliverEmail(ctx context.Context, task *asynq.Task) error {
 			startOfPeriod,
 			endOfPeriod,
 			models.EmailCarrierAppointmentBulkReminderQueue,
+		}
+		if data.Settings.Channel != nil && *data.Settings.Channel != "" && *data.Settings.Channel != "all" {
+			fallbackArgs = append(fallbackArgs, *data.Settings.Channel)
 		}
 
 		helpers.LogInfo("[worker] retrying with carrier_name fallback", map[string]interface{}{
@@ -428,13 +440,40 @@ func SendCarrierBulkDeliverEmail(ctx context.Context, task *asynq.Task) error {
 			tableRows.String(),
 		)
 
-		receiverEmails := strings.Split(*data.Settings.ReceiverEmailsForCarrier, ",")
+		useChannelEmails := data.Settings.Channel != nil && *data.Settings.Channel != "" && *data.Settings.Channel != "all" &&
+			data.Settings.ReceiverEmailsForChannel != nil && *data.Settings.ReceiverEmailsForChannel != ""
+
+		var receiverEmails []string
 		receiverCC := []string{}
-		if data.Settings.ReceiverCCEmailsForCarrier != nil {
-			receiverCC = append(receiverCC, strings.Split(*data.Settings.ReceiverCCEmailsForCarrier, ",")...)
-		}
-		if data.Settings.SenderCCEmailsForCarrier != nil {
-			receiverCC = append(receiverCC, strings.Split(*data.Settings.SenderCCEmailsForCarrier, ",")...)
+		var effectiveSender string
+		var effectiveReceiver string
+
+		if useChannelEmails {
+			receiverEmails = strings.Split(*data.Settings.ReceiverEmailsForChannel, ",")
+			if data.Settings.ReceiverCCEmailsForChannel != nil {
+				receiverCC = append(receiverCC, strings.Split(*data.Settings.ReceiverCCEmailsForChannel, ",")...)
+			}
+			if data.Settings.SenderCCEmailsForChannel != nil {
+				receiverCC = append(receiverCC, strings.Split(*data.Settings.SenderCCEmailsForChannel, ",")...)
+			}
+			if data.Settings.SenderEmailsForChannel != nil {
+				effectiveSender = *data.Settings.SenderEmailsForChannel
+			} else if data.Settings.SenderEmailsForCarrier != nil {
+				effectiveSender = *data.Settings.SenderEmailsForCarrier
+			}
+			effectiveReceiver = *data.Settings.ReceiverEmailsForChannel
+		} else {
+			receiverEmails = strings.Split(*data.Settings.ReceiverEmailsForCarrier, ",")
+			if data.Settings.ReceiverCCEmailsForCarrier != nil {
+				receiverCC = append(receiverCC, strings.Split(*data.Settings.ReceiverCCEmailsForCarrier, ",")...)
+			}
+			if data.Settings.SenderCCEmailsForCarrier != nil {
+				receiverCC = append(receiverCC, strings.Split(*data.Settings.SenderCCEmailsForCarrier, ",")...)
+			}
+			if data.Settings.SenderEmailsForCarrier != nil {
+				effectiveSender = *data.Settings.SenderEmailsForCarrier
+			}
+			effectiveReceiver = *data.Settings.ReceiverEmailsForCarrier
 		}
 
 		helpers.LogInfo("[worker] preparing to send bulk pickup email", map[string]interface{}{
@@ -483,8 +522,8 @@ func SendCarrierBulkDeliverEmail(ctx context.Context, task *asynq.Task) error {
 
 			notificationID, err := helpers.InsertNotificationLog(&models.Notification{
 				NotificationID: data.NotificationID,
-				Sender:         *data.Settings.SenderEmailsForCarrier,
-				Receiver:       *data.Settings.ReceiverEmailsForCarrier,
+				Sender:         effectiveSender,
+				Receiver:       effectiveReceiver,
 				SenderCC:       data.Settings.SenderCCEmailsForCarrier,
 				ReceiverCC:     data.Settings.ReceiverCCEmailsForCarrier,
 				Method:         "email",
@@ -521,8 +560,8 @@ func SendCarrierBulkDeliverEmail(ctx context.Context, task *asynq.Task) error {
 			_, err := helpers.InsertNotificationLog(&models.Notification{
 				NotificationID: notificationID,
 				OrderID:        delivery.OrderID,
-				Sender:         *data.Settings.SenderEmailsForCarrier,
-				Receiver:       *data.Settings.ReceiverEmailsForCarrier,
+				Sender:         effectiveSender,
+				Receiver:       effectiveReceiver,
 				SenderCC:       data.Settings.SenderCCEmailsForCarrier,
 				ReceiverCC:     data.Settings.ReceiverCCEmailsForCarrier,
 				Method:         "email",
