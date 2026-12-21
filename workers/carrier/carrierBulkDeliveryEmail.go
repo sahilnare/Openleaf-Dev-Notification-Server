@@ -152,6 +152,11 @@ func SendCarrierBulkDeliverEmail(ctx context.Context, task *asynq.Task) error {
 		})
 	}
 
+	// Plum's appointment email has its own columns, subject and resend rules.
+	if data.Settings.BulkDeliveryEmailTemplate != nil && *data.Settings.BulkDeliveryEmailTemplate == PureplayAppointmentTemplate {
+		return sendPureplayAppointmentEmail(data, startOfPeriod, endOfPeriod)
+	}
+
 	baseQuery := `
     SELECT
         o.order_id, o.carrier_name, o.channel, o.po_number, o.customer_city, o.customer_pincode,
