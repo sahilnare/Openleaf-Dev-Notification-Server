@@ -9,6 +9,8 @@ import (
 	_ "github.com/lib/pq"
 )
 
+// note: helpers.LogException cannot be used here (logger not yet initialized at DB connect time)
+
 var GlobalDB *sqlx.DB = nil
 
 func Connect() *sqlx.DB {

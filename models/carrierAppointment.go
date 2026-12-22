@@ -147,6 +147,10 @@ type CarrierAppointmentEmailSettings struct {
 	PickupWeightNotificationTime      *string `json:"pickup_weight_notification_time" db:"pickup_weight_notification_time"`
 	PickupWeightNotificationDaysRange *string `json:"pickup_weight_notification_days_range" db:"pickup_weight_notification_days_range"`
 
+	SendPodWithoutGrnNotification  bool    `json:"send_pod_without_grn_notification" db:"send_pod_without_grn_notification"`
+	PodWithoutGrnToEmails          *string `json:"pod_without_grn_to_emails" db:"pod_without_grn_to_emails"`
+	PodWithoutGrnCCEmails          *string `json:"pod_without_grn_cc_emails" db:"pod_without_grn_cc_emails"`
+
 	SkipSundayNotifications bool `json:"skip_sunday_notifications" db:"skip_sunday_notifications"`
 
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
@@ -236,6 +240,27 @@ type CarrierBulkDeliverEmailWorkerData struct {
 type CarrierBulkDeliverEmailWorkerDataData struct {
 	CarrierID string  `json:"carrier_id"`
 	Day       *string `json:"day"`
+}
+
+type PodWithoutGrnOrderData struct {
+	OrderID       uuid.UUID        `json:"order_id" db:"order_id"`
+	LRNumber      *string          `json:"lr_number" db:"lr_number"`
+	PONumber      *JSONBArrayString `json:"po_number" db:"po_number"`
+	Channel       string           `json:"channel" db:"channel"`
+	CarrierName   string           `json:"carrier_name" db:"carrier_name"`
+	InvoiceNumber *string          `json:"invoice_number" db:"invoice_number"`
+	Amount        *float64         `json:"amount" db:"total_invoice_value"`
+	TotalCartons  *int             `json:"total_cartons" db:"total_cartons"`
+	CustomerCity  *string          `json:"customer_city" db:"customer_city"`
+	CustomerPin   *string          `json:"customer_pin" db:"customer_pincode"`
+	DeliveredAt   *time.Time       `json:"delivered_at" db:"delivered_at"`
+}
+
+type PodWithoutGrnWorkerData struct {
+	NotificationID uuid.UUID                       `json:"notification_id"`
+	AdminID        uuid.UUID                       `json:"admin_id"`
+	UserID         uuid.UUID                       `json:"user_id"`
+	Settings       CarrierAppointmentEmailSettings `json:"settings"`
 }
 
 type SKUDetailedItems []SKUDetailedItem

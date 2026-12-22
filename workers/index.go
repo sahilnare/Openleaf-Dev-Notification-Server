@@ -3,7 +3,6 @@ package workers
 import (
 	"Notification-Server/helpers"
 	"Notification-Server/models"
-	"Notification-Server/scheduler"
 	carrierWorker "Notification-Server/workers/carrier"
 	"crypto/tls"
 	"fmt"
@@ -14,6 +13,10 @@ import (
 )
 
 func InitWorkers() {
+	if !helpers.IsRedisConfigured() {
+		log.Println("[workers] Redis not configured — skipping Asynq worker init (stub mode)")
+		return
+	}
 	redisHost, redisPassword, redisUsername, redisPort := helpers.GetRedisConfig()
 
 	log.Printf("Initializing workers with Redis at %s:%s", redisHost, redisPort)
@@ -40,13 +43,6 @@ func InitWorkers() {
 		},
 	)
 
-	err := scheduler.Scheduler.Ping()
-	if err != nil {
-		panic("{Worker} Failed to connect to Redis for workers: " + err.Error())
-	} else {
-		log.Println("Ping successfull")
-	}
-
 	mux := asynq.NewServeMux()
 
 	// # Routes
@@ -54,6 +50,7 @@ func InitWorkers() {
 	mux.HandleFunc(models.EmailCarrierAppointmentReminderQueue, carrierWorker.SendAppointmentReminderEmail)
 	mux.HandleFunc(models.EmailCarrierBulkPickupNotificationQueue, carrierWorker.SendCarrierBulkPickupEmail)
 	mux.HandleFunc(models.EmailCarrierAppointmentBulkReminderQueue, carrierWorker.SendCarrierBulkDeliverEmail)
+	mux.HandleFunc(models.EmailPodWithoutGrnNotificationQueue, carrierWorker.SendPodWithoutGrnEmail)
 
 	log.Println("Starting Asynq worker server...")
 	if err := server.Run(mux); err != nil {

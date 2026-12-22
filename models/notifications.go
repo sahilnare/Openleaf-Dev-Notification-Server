@@ -11,7 +11,9 @@ const (
 	EmailCarrierAppointmentReminderQueue = "email:carrier-appointment-reminder"
 
 	EmailCarrierAppointmentBulkReminderQueue = "email:carrier-appointment-bulk-reminder"
-	EmailCarrierBulkPickupNotificationQueue = "email:carrier-bulk-pickup-notification"
+	EmailCarrierBulkPickupNotificationQueue  = "email:carrier-bulk-pickup-notification"
+
+	EmailPodWithoutGrnNotificationQueue = "email:pod-without-grn-notification"
 )
 
 type Notification struct {
